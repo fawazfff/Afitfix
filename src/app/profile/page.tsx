@@ -53,10 +53,13 @@ export default function ProfilePage() {
         setMatric(value.matric_number ?? "");
         setCourse(value.course_of_study ?? "");
         setLevel(value.academic_level ?? "");
-        const { data: reports } = await supabase.from("complaints").select("status").eq("user_id", user.id);
+        const [{count: totalReports},{count: resolvedReports}] = await Promise.all([
+          supabase.from("complaints").select("id",{count:"exact",head:true}).eq("user_id",user.id),
+          supabase.from("complaints").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("status","resolved"),
+        ]);
         if (active) {
-          setReportCount(reports?.length ?? 0);
-          setResolvedCount(reports?.filter((item: {status:string}) => item.status === "resolved").length ?? 0);
+          setReportCount(totalReports ?? 0);
+          setResolvedCount(resolvedReports ?? 0);
         }
         setAvatar(value.avatar_url ?? "");
       } catch (error) {

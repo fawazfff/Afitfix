@@ -19,6 +19,7 @@ export default function ReportDetailPage(){
  const returnTo=["/dashboard","/explore","/my-reports"].includes(requestedReturn)?requestedReturn:"/dashboard";
  const [report,setReport]=useState<Complaint|null>(null);
  const [comments,setComments]=useState<CommentRow[]>([]);
+ const [commentCount,setCommentCount]=useState(0);
  const [history,setHistory]=useState<HistoryRow[]>([]);
  const [userId,setUserId]=useState("");
  const [voted,setVoted]=useState(false);
@@ -36,16 +37,16 @@ export default function ReportDetailPage(){
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profile?.role==="admin"){router.replace(`/admin/reports/${params.id}`);return;}
   setUserId(user.id);
-  const [{data:r,error},{data:c},{data:v},{data:myVote},{data:h}]=await Promise.all([
+  const [{data:r,error},{data:c,count:commentTotal},{count:v},{data:myVote},{data:h}]=await Promise.all([
    supabase.from("complaints").select("*").eq("id",params.id).single(),
-   supabase.from("complaint_comments").select("id,content,created_at,user_id").eq("complaint_id",params.id).order("created_at",{ascending:true}),
-   supabase.from("complaint_votes").select("id").eq("complaint_id",params.id),
+   supabase.from("complaint_comments").select("id,content,created_at,user_id",{count:"exact"}).eq("complaint_id",params.id).order("created_at",{ascending:false}).limit(100),
+   supabase.from("complaint_votes").select("id",{count:"exact",head:true}).eq("complaint_id",params.id),
    supabase.from("complaint_votes").select("id").eq("complaint_id",params.id).eq("user_id",user.id).maybeSingle(),
-   supabase.from("complaint_status_history").select("id,old_status,new_status,note,created_at").eq("complaint_id",params.id).order("created_at",{ascending:false})
+   supabase.from("complaint_status_history").select("id,old_status,new_status,note,created_at").eq("complaint_id",params.id).order("created_at",{ascending:false}).limit(50)
   ]);
   if(!active)return;
   if(error)setMessage(error.message);else setReport(r as Complaint);
-  setComments((c??[]) as CommentRow[]);setVotes(v?.length??0);setVoted(Boolean(myVote));setHistory((h??[]) as HistoryRow[]);setBusy(false);
+  setComments(((c??[]) as CommentRow[]).reverse());setCommentCount(commentTotal??0);setVotes(v??0);setVoted(Boolean(myVote));setHistory((h??[]) as HistoryRow[]);setBusy(false);
  })();return()=>{active=false}},[params.id,router]);
  async function toggleVote(){
   const supabase=createClient();setMessage("");
@@ -65,7 +66,7 @@ export default function ReportDetailPage(){
   event.preventDefault();if(!comment.trim())return;setSending(true);setMessage("");
   const supabase=createClient();
   const {data,error}=await supabase.from("complaint_comments").insert({complaint_id:params.id,user_id:userId,content:comment.trim()}).select("id,content,created_at,user_id").single();
-  if(error)setMessage(error.message);else{setComments(current=>[...current,data as CommentRow]);setComment("");}
+  if(error)setMessage(error.message);else{setComments(current=>[...current,data as CommentRow]);setCommentCount(current=>current+1);setComment("");}
   setSending(false);
  }
  if(busy)return <main className="auth-shell"><div className="empty-state"><LoaderCircle className="spin" size={20}/> Loading report…</div></main>;
@@ -81,7 +82,7 @@ export default function ReportDetailPage(){
   <div className="section-heading"><h2>Progress updates</h2></div>
   {history.length===0?<p className="muted-note">No status updates yet. Check back as the report is reviewed.</p>:<div className="timeline">{history.map(item=><div className="timeline-item" key={item.id}><strong>{labels[item.new_status]}</strong><span>{new Date(item.created_at).toLocaleString()}</span>{item.note&&<p>{item.note}</p>}</div>)}</div>}
   {report.status==="resolved"&&report.user_id===userId&&<p className="muted-note">This report is marked resolved. If the issue returns, contact an administrator so it can be reopened.</p>}
-  <div className="section-heading"><h2>Community discussion</h2><span><MessageCircle size={13}/> {comments.length}</span></div>
+  <div className="section-heading"><h2>Community discussion</h2><span><MessageCircle size={13}/> {commentCount}</span></div>
   <div className="comment-list">{comments.map(item=><article className="comment-item" key={item.id}><div className="comment-avatar">{item.user_id===userId?"You":"ST"}</div><div><p>{item.content}</p><span>{new Date(item.created_at).toLocaleString()}</span></div></article>)}</div>
   <form className="comment-form" onSubmit={addComment}><textarea rows={3} maxLength={1000} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Add useful information or an update…"/><button className="primary-button" disabled={sending||!comment.trim()}>{sending?<LoaderCircle className="spin" size={16}/>:<Send size={16}/>} Comment</button></form>
   {message&&<p className="form-notice" role="status">{message}</p>}

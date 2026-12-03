@@ -888,3 +888,21 @@ button, a { transition: color .18s ease, background-color .18s ease, border-colo
 .help-guide-list a svg{transform:rotate(180deg)}
 @media(max-width:560px){.welcome-guide{padding:24px 20px;border-radius:17px}.welcome-guide h2{font-size:23px}.welcome-guide-actions{align-items:flex-start}.welcome-guide-skip{font-size:12px}.welcome-guide-next{gap:7px}.help-guide-list article{padding:16px}}
 @media(prefers-reduced-motion:reduce){.welcome-guide-progress span{transition:none}}
+
+
+/* Lightweight App Router loading state */
+.route-loading { display:grid; min-height:100svh; align-content:start; justify-items:center; padding:30px 20px; background:var(--canvas); }
+.route-loading-brand { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:18px; }
+.route-loading-mark { display:grid; width:36px; height:36px; place-items:center; border-radius:11px; background:var(--brand); color:#fff; font-weight:800; }
+.route-loading-content { display:grid; width:min(100%,520px); gap:13px; margin-top:54px; }
+.route-loading-line,.route-loading-panel { display:block; border-radius:12px; background:linear-gradient(90deg,#e8edf5 25%,#f5f7fa 50%,#e8edf5 75%); background-size:200% 100%; animation:route-loading-shimmer 1.5s ease-in-out infinite; }
+.route-loading-line { height:11px; }
+.route-loading-line-short { width:26%; }
+.route-loading-line-title { width:68%; height:25px; margin-top:8px; }
+.route-loading-line-copy { width:82%; margin-bottom:14px; }
+.route-loading-panel { min-height:150px; border:1px solid var(--line); border-radius:18px; }
+.route-loading-panel-small { min-height:92px; }
+.route-loading-message { margin-top:22px; color:var(--muted); font-size:12px; }
+.route-loading-home { margin-top:16px; color:var(--brand); font-size:12px; font-weight:700; }
+@keyframes route-loading-shimmer { to { background-position:-200% 0; } }
+@media(prefers-reduced-motion:reduce) { .route-loading-line,.route-loading-panel { animation:none; } }

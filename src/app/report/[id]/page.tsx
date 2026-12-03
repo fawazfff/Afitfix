@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, LoaderCircle, MessageCircle, ThumbsUp, MapPin, Activity, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Complaint, ComplaintStatus } from "@/lib/types";
@@ -14,6 +14,9 @@ const labels:Record<ComplaintStatus,string>={submitted:"Submitted",under_review:
 export default function ReportDetailPage(){
  const params=useParams<{id:string}>();
  const router=useRouter();
+ const searchParams=useSearchParams();
+ const requestedReturn=searchParams.get("from")||"/dashboard";
+ const returnTo=["/dashboard","/explore","/my-reports"].includes(requestedReturn)?requestedReturn:"/dashboard";
  const [report,setReport]=useState<Complaint|null>(null);
  const [comments,setComments]=useState<CommentRow[]>([]);
  const [history,setHistory]=useState<HistoryRow[]>([]);
@@ -30,6 +33,8 @@ export default function ReportDetailPage(){
   const supabase=createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user){router.replace("/login");return;}
+  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  if(profile?.role==="admin"){router.replace(`/admin/reports/${params.id}`);return;}
   setUserId(user.id);
   const [{data:r,error},{data:c},{data:v},{data:myVote},{data:h}]=await Promise.all([
    supabase.from("complaints").select("*").eq("id",params.id).single(),
@@ -66,7 +71,7 @@ export default function ReportDetailPage(){
  if(busy)return <main className="auth-shell"><div className="empty-state"><LoaderCircle className="spin" size={20}/> Loading report…</div></main>;
  if(!report)return <main className="auth-shell"><div className="empty-state">This report could not be found. <Link href="/dashboard">Return to dashboard</Link></div></main>;
  return <main className="auth-shell report-shell"><div className="report-card detail-card">
-  <Link href="/dashboard" className="auth-back"><ArrowLeft size={17}/> Back to reports</Link>
+  <Link href={returnTo} className="auth-back"><ArrowLeft size={17}/> Back</Link>
   <div className="card-meta detail-meta"><span className="category-label">{report.category} · {report.tracking_code}</span><span className={`status-pill ${report.status}`}><Activity size={12}/>{labels[report.status]}</span></div>
   <h1>{report.title}</h1><p className="detail-description">{report.description}</p>
   <div className="card-footer"><span className="engagement"><span><MapPin size={14}/>{report.location}</span></span><span>{new Date(report.created_at).toLocaleDateString()}</span></div>

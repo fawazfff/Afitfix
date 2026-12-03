@@ -95,7 +95,7 @@ export default function AdminPage(){
    setAnalyticsLoaded(true);
    setBusy(false);
   })();
-  return()=>{active=false};
+  return()=>{active=false;setBusy(false)};
  },[section,adminId,analyticsLoaded]);
 
  const filtered=useMemo(()=>rows.filter(row=>

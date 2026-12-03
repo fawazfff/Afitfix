@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, Bell, Camera, Compass, LoaderCircle, Save, UserRound } from "lucide-react";
+import { Activity, ArrowRight, Bell, Camera, Compass, LoaderCircle, Save, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SignOutButton } from "@/app/components/sign-out-button";
 
@@ -116,7 +116,7 @@ export default function ProfilePage() {
   return <main className="app-shell">
     <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
     <div className="page-wrap">
-      <section className="welcome"><span className="eyebrow">Your account</span><h1>Your profile</h1><p>Make sure your student details are correct.</p></section>
+      <section className="welcome"><span className="eyebrow">Your account</span><h1>Your profile</h1><p>Make sure your student details are correct.</p><Link className="text-action" href="/help">Help and platform guide <ArrowRight size={15}/></Link></section>
       <section className="complaint-card profile-card profile-editor">
         {busy ? <div className="empty-state"><LoaderCircle className="spin" size={19}/> Loading profile…</div> : profile ? <>
           <div className="profile-avatar profile-avatar-large">{preview || avatar ? <img src={preview || avatar} alt="Profile preview" /> : <UserRound size={30}/>}</div>

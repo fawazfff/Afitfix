@@ -99,7 +99,7 @@ export default async function DashboardPage() {
         <Link href={"/report/" + row.id + "?from=/dashboard"} className="student-report-open" aria-label={"Open " + row.title}><ArrowRight size={17}/></Link>
       </article>)}</div>}
       </section>
-      <div className="student-home-footnote">Afitfix helps students raise campus concerns and see what happens next.</div>
+      <div className="student-home-footnote">Afitfix helps students raise campus concerns and see what happens next. <Link href="/help">Need a hand? Visit Help <ArrowRight size={13}/></Link></div>
       {profile?.role==="admin" && <p className="admin-link"><Link href="/admin">Open admin dashboard <ArrowRight size={15}/></Link></p>}
     </div>
     <nav className="bottom-nav"><Link className="nav-item active" href="/dashboard"><Activity size={19}/>Home</Link><Link className="nav-item" href="/explore"><Compass size={19}/>Explore</Link><Link className="nav-item" href="/profile"><UserRound size={19}/>Profile</Link></nav>

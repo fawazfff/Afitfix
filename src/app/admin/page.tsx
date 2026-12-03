@@ -86,18 +86,48 @@ export default function AdminPage(){
   (statusFilter==="all"||row.status===statusFilter)&&(categoryFilter==="all"||row.category===categoryFilter)&&
   (!search.trim()||[row.title,row.description,row.location,row.tracking_code].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())))
  ),[rows,statusFilter,categoryFilter,search]);
- const open=rows.filter(r=>r.status!=="resolved").length;
- const resolved=rows.filter(r=>r.status==="resolved").length;
- const needsReview=rows.filter(r=>r.status==="submitted"||r.status==="reopened").length;
- const categories=Array.from(new Set(rows.map(r=>r.category)));
- const analyticsDays=Array.from({length:14},(_,index)=>{const date=new Date();date.setUTCHours(0,0,0,0);date.setUTCDate(date.getUTCDate()-(13-index));const key=date.toISOString().slice(0,10);const labelDate=new Date(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());return {key,label:labelDate.toLocaleDateString(undefined,{month:"short",day:"numeric"}),count:analyticsRows.filter(row=>row.created_at.slice(0,10)===key).length};});
- const analyticsCategories=Array.from(new Set(analyticsRows.map(row=>row.category))).map(category=>({label:category,count:analyticsRows.filter(row=>row.category===category).length})).sort((a,b)=>b.count-a.count);
- const analyticsLocations=Array.from(new Set(analyticsRows.map(row=>row.location.trim()).filter(Boolean))).map(location=>({label:location,count:analyticsRows.filter(row=>row.location.trim()===location).length})).sort((a,b)=>b.count-a.count).slice(0,5);
- const analyticsStatuses=statuses.map(status=>({label:labels[status],status,count:analyticsRows.filter(row=>row.status===status).length}));
- const firstResolved=new Map<string,string>();resolvedEvents.forEach(event=>{if(!firstResolved.has(event.complaint_id))firstResolved.set(event.complaint_id,event.created_at);});
- const createdById=new Map(analyticsRows.map(row=>[row.id,row.created_at]));
- const resolutionDurations=Array.from(firstResolved.entries()).filter(([id])=>createdById.has(id)).map(([id,resolvedAt])=>(new Date(resolvedAt).getTime()-new Date(createdById.get(id)!).getTime())/3600000).filter(hours=>Number.isFinite(hours)&&hours>=0);
- const averageResolution=resolutionDurations.length?resolutionDurations.reduce((sum,hours)=>sum+hours,0)/resolutionDurations.length:null;
+ const {open,resolved,needsReview,categories}=useMemo(()=>{
+  let open=0,resolved=0,needsReview=0;
+  const categorySet=new Set<string>();
+  rows.forEach(row=>{
+   if(row.status==="resolved")resolved++;else open++;
+   if(row.status==="submitted"||row.status==="reopened")needsReview++;
+   categorySet.add(row.category);
+  });
+  return {open,resolved,needsReview,categories:Array.from(categorySet)};
+ },[rows]);
+ const {analyticsDays,analyticsCategories,analyticsLocations,analyticsStatuses,averageResolution}=useMemo(()=>{
+  const dailyCounts=new Map<string,number>();
+  const categoryCounts=new Map<string,number>();
+  const locationCounts=new Map<string,number>();
+  const statusCounts=new Map<ComplaintStatus,number>();
+  analyticsRows.forEach(row=>{
+   const day=row.created_at.slice(0,10);
+   dailyCounts.set(day,(dailyCounts.get(day)??0)+1);
+   categoryCounts.set(row.category,(categoryCounts.get(row.category)??0)+1);
+   const location=row.location.trim();
+   if(location)locationCounts.set(location,(locationCounts.get(location)??0)+1);
+   statusCounts.set(row.status,(statusCounts.get(row.status)??0)+1);
+  });
+  const analyticsDays=Array.from({length:14},(_,index)=>{
+   const date=new Date();date.setUTCHours(0,0,0,0);date.setUTCDate(date.getUTCDate()-(13-index));
+   const key=date.toISOString().slice(0,10);
+   const labelDate=new Date(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());
+   return {key,label:labelDate.toLocaleDateString(undefined,{month:"short",day:"numeric"}),count:dailyCounts.get(key)??0};
+  });
+  const analyticsCategories=Array.from(categoryCounts,([label,count])=>({label,count})).sort((a,b)=>b.count-a.count);
+  const analyticsLocations=Array.from(locationCounts,([label,count])=>({label,count})).sort((a,b)=>b.count-a.count).slice(0,5);
+  const analyticsStatuses=statuses.map(status=>({label:labels[status],status,count:statusCounts.get(status)??0}));
+  const firstResolved=new Map<string,string>();
+  resolvedEvents.forEach(event=>{if(!firstResolved.has(event.complaint_id))firstResolved.set(event.complaint_id,event.created_at);});
+  const createdById=new Map(analyticsRows.map(row=>[row.id,row.created_at]));
+  const resolutionDurations=Array.from(firstResolved.entries())
+   .filter(([id])=>createdById.has(id))
+   .map(([id,resolvedAt])=>(new Date(resolvedAt).getTime()-new Date(createdById.get(id)!).getTime())/3600000)
+   .filter(hours=>Number.isFinite(hours)&&hours>=0);
+  const averageResolution=resolutionDurations.length?resolutionDurations.reduce((sum,hours)=>sum+hours,0)/resolutionDurations.length:null;
+  return {analyticsDays,analyticsCategories,analyticsLocations,analyticsStatuses,averageResolution};
+ },[analyticsRows,resolvedEvents]);
  const resolutionRate=analyticsTotal&&analyticsResolved!==null?Math.round(analyticsResolved/analyticsTotal*100):0;
 
  async function changeStatus(row:Complaint,next:ComplaintStatus){

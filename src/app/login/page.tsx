@@ -46,7 +46,7 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: cleanName, matric_number: matric.trim(), course_of_study: course, academic_level: level } },
+          options: { data: { full_name: cleanName, matric_number: matric.trim(), course_of_study: course, academic_level: level, afitfix_onboarding_pending: true, afitfix_onboarding_completed: false } },
         });
         if (error) throw error;
         if (data.session && data.user && photo) {

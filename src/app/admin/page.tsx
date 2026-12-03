@@ -25,6 +25,7 @@ const sections: {id:Section;label:string;icon:typeof Activity}[] = [
 export default function AdminPage(){
  const router=useRouter();
  const [section,setSection]=useState<Section>("overview");
+ useEffect(()=>{const next=new URLSearchParams(window.location.search).get("section");if(next&&sections.some(item=>item.id===next))setSection(next as Section);},[]);
  const [rows,setRows]=useState<Complaint[]>([]);
  const [analyticsRows,setAnalyticsRows]=useState<AnalyticsReport[]>([]);
  const [resolvedEvents,setResolvedEvents]=useState<ResolvedEvent[]>([]);

@@ -4,6 +4,7 @@ import { Activity, ArrowRight, Bell, MapPin, Compass, UserRound, ClipboardList, 
 import { createClient } from "@/lib/supabase/server";
 import type { Complaint, ComplaintStatus } from "@/lib/types";
 import { SignOutButton } from "@/app/components/sign-out-button";
+import { WelcomeGuide } from "@/app/components/welcome-guide";
 
 const labels: Record<ComplaintStatus,string> = {
   submitted:"Submitted", under_review:"Under review", assigned:"Assigned",
@@ -77,6 +78,7 @@ export default async function DashboardPage() {
 
   return <main className="app-shell student-home">
     <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><span className="avatar">{firstName.slice(0,2).toUpperCase()}</span><SignOutButton/></div></header>
+    <WelcomeGuide autoStart />
     <div className="page-wrap student-home-wrap">
       <section className="student-greeting"><div><span className="eyebrow">AFIT · STUDENT HOME</span><h1>Good day, {firstName}.</h1><p>Here’s what’s happening around campus.</p></div><span className="greeting-date">Your campus, in view</span></section>
       <section className="campus-feature">
@@ -97,7 +99,7 @@ export default async function DashboardPage() {
         <Link href={"/report/" + row.id + "?from=/dashboard"} className="student-report-open" aria-label={"Open " + row.title}><ArrowRight size={17}/></Link>
       </article>)}</div>}
       </section>
-      <div className="student-home-footnote">Afitfix helps students raise campus concerns and see what happens next.</div>
+      <div className="student-home-footnote">Afitfix helps students raise campus concerns and see what happens next. <Link href="/help">Need a hand? Visit Help <ArrowRight size={13}/></Link></div>
       {profile?.role==="admin" && <p className="admin-link"><Link href="/admin">Open admin dashboard <ArrowRight size={15}/></Link></p>}
     </div>
     <nav className="bottom-nav"><Link className="nav-item active" href="/dashboard"><Activity size={19}/>Home</Link><Link className="nav-item" href="/explore"><Compass size={19}/>Explore</Link><Link className="nav-item" href="/profile"><UserRound size={19}/>Profile</Link></nav>

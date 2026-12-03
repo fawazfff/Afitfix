@@ -62,7 +62,7 @@ export default async function DashboardPage() {
     { data: announcements },
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
-    supabase.from("complaints").select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at").order("created_at", { ascending: false }).limit(30),
+    supabase.from("complaints").select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at").order("created_at", { ascending: false }).limit(5),
     supabase.from("complaints").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase.from("complaints").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "resolved"),
     supabase.from("complaints").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "resolved"),

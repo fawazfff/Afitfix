@@ -96,7 +96,7 @@ export default function AdminPage(){
   });
   return {open,resolved,needsReview,categories:Array.from(categorySet)};
  },[rows]);
- const {analyticsDays,analyticsCategories,analyticsLocations,analyticsStatuses,averageResolution}=useMemo(()=>{
+ const {analyticsDays,analyticsCategories,analyticsLocations,analyticsStatuses,averageResolution,resolutionCount}=useMemo(()=>{
   const dailyCounts=new Map<string,number>();
   const categoryCounts=new Map<string,number>();
   const locationCounts=new Map<string,number>();
@@ -126,7 +126,7 @@ export default function AdminPage(){
    .map(([id,resolvedAt])=>(new Date(resolvedAt).getTime()-new Date(createdById.get(id)!).getTime())/3600000)
    .filter(hours=>Number.isFinite(hours)&&hours>=0);
   const averageResolution=resolutionDurations.length?resolutionDurations.reduce((sum,hours)=>sum+hours,0)/resolutionDurations.length:null;
-  return {analyticsDays,analyticsCategories,analyticsLocations,analyticsStatuses,averageResolution};
+  return {analyticsDays,analyticsCategories,analyticsLocations,analyticsStatuses,averageResolution,resolutionCount:resolutionDurations.length};
  },[analyticsRows,resolvedEvents]);
  const resolutionRate=analyticsTotal&&analyticsResolved!==null?Math.round(analyticsResolved/analyticsTotal*100):0;
 
@@ -214,7 +214,7 @@ export default function AdminPage(){
      </div>
      <div className="admin-overview-grid">
       <section className="admin-panel"><div className="admin-panel-heading"><h3>Locations with the most reports</h3></div>{analyticsLocations.map((item,index)=><div className="analytics-location-row" key={item.label}><span><b>{index+1}.</b>{item.label}</span><strong>{item.count}</strong></div>)}{analyticsLocations.length===0&&<p className="muted-note">Location insights will appear when reports are submitted.</p>}</section>
-      <section className="admin-panel"><div className="admin-panel-heading"><h3>Average resolution time</h3></div><strong className="analytics-average">{averageResolution===null?"—":averageResolution<24?Math.round(averageResolution*10)/10+" hours":Math.round(averageResolution/24*10)/10+" days"}</strong><p className="muted-note">Calculated from the first recorded resolved status and report submission time. {resolutionDurations.length} resolved reports included.</p></section>
+      <section className="admin-panel"><div className="admin-panel-heading"><h3>Average resolution time</h3></div><strong className="analytics-average">{averageResolution===null?"—":averageResolution<24?Math.round(averageResolution*10)/10+" hours":Math.round(averageResolution/24*10)/10+" days"}</strong><p className="muted-note">Calculated from the first recorded resolved status and report submission time. {resolutionCount} resolved reports included.</p></section>
      </div>
      <p className="analytics-footnote">Summary cards use exact database counts. Charts and category/location breakdowns use the latest 5,000 reports. Analytics are visible only after administrator access is verified.</p>
     </>}

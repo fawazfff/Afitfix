@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Activity, BarChart3, BookOpen, CheckCircle2, ClipboardList, LoaderCircle, Megaphone, Search, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Complaint, ComplaintStatus } from "@/lib/types";
@@ -24,7 +24,10 @@ const sections: {id:Section;label:string;icon:typeof Activity}[] = [
 
 export default function AdminPage(){
  const router=useRouter();
- const [section,setSection]=useState<Section>("overview");
+ const searchParams=useSearchParams();
+ const requestedSection=searchParams.get("section");
+ const [section,setSection]=useState<Section>(()=>sections.some(item=>item.id===requestedSection)?requestedSection as Section:"overview");
+ useEffect(()=>{const next=searchParams.get("section");if(next&&sections.some(item=>item.id===next))setSection(next as Section);},[searchParams]);
  const [rows,setRows]=useState<Complaint[]>([]);
  const [analyticsRows,setAnalyticsRows]=useState<AnalyticsReport[]>([]);
  const [resolvedEvents,setResolvedEvents]=useState<ResolvedEvent[]>([]);

@@ -33,14 +33,17 @@ export default function ExplorePage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/login"); return; }
       setUserId(user.id);
-      const [{data,error},{data:votes}] = await Promise.all([
-        supabase.from("complaints").select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at").order("created_at",{ascending:false}).limit(200),
-        supabase.from("complaint_votes").select("complaint_id,user_id")
-      ]);
+      const {data,error} = await supabase.from("complaints")
+        .select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at")
+        .order("created_at",{ascending:false}).limit(200);
       if (!active) return;
       if (error) setMessage("Campus reports could not be loaded. Please refresh.");
       const list = (data ?? []) as Complaint[];
       setRows(list);
+      const {data:votes} = list.length
+        ? await supabase.from("complaint_votes").select("complaint_id,user_id").in("complaint_id",list.map(row=>row.id))
+        : {data:[]};
+      if (!active) return;
       const voteRows = (votes ?? []) as Vote[];
       const nextCounts: Record<string,number> = {};
       const nextMine = new Set<string>();

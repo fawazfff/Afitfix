@@ -89,7 +89,7 @@ export default function AdminPage(){
  const resolved=rows.filter(r=>r.status==="resolved").length;
  const needsReview=rows.filter(r=>r.status==="submitted"||r.status==="reopened").length;
  const categories=Array.from(new Set(rows.map(r=>r.category)));
- const analyticsDays=Array.from({length:14},(_,index)=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(13-index));const key=date.toISOString().slice(0,10);return {key,label:date.toLocaleDateString(undefined,{month:"short",day:"numeric"}),count:analyticsRows.filter(row=>row.created_at.slice(0,10)===key).length};});
+ const analyticsDays=Array.from({length:14},(_,index)=>{const date=new Date();date.setUTCHours(0,0,0,0);date.setUTCDate(date.getUTCDate()-(13-index));const key=date.toISOString().slice(0,10);const labelDate=new Date(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());return {key,label:labelDate.toLocaleDateString(undefined,{month:"short",day:"numeric"}),count:analyticsRows.filter(row=>row.created_at.slice(0,10)===key).length};});
  const analyticsCategories=Array.from(new Set(analyticsRows.map(row=>row.category))).map(category=>({label:category,count:analyticsRows.filter(row=>row.category===category).length})).sort((a,b)=>b.count-a.count);
  const analyticsLocations=Array.from(new Set(analyticsRows.map(row=>row.location.trim()).filter(Boolean))).map(location=>({label:location,count:analyticsRows.filter(row=>row.location.trim()===location).length})).sort((a,b)=>b.count-a.count).slice(0,5);
  const analyticsStatuses=statuses.map(status=>({label:labels[status],status,count:analyticsRows.filter(row=>row.status===status).length}));

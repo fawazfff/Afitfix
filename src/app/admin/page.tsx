@@ -28,6 +28,7 @@ export default function AdminPage(){
  useEffect(()=>{const next=new URLSearchParams(window.location.search).get("section");if(next&&sections.some(item=>item.id===next))setSection(next as Section);},[]);
  const [rows,setRows]=useState<Complaint[]>([]);
  const [analyticsRows,setAnalyticsRows]=useState<AnalyticsReport[]>([]);
+ const [analyticsLoaded,setAnalyticsLoaded]=useState(false);
  const [resolvedEvents,setResolvedEvents]=useState<ResolvedEvent[]>([]);
  const [analyticsTotal,setAnalyticsTotal]=useState<number|null>(null);
  const [analyticsResolved,setAnalyticsResolved]=useState<number|null>(null);
@@ -55,17 +56,15 @@ export default function AdminPage(){
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="admin"){router.replace("/dashboard");return;}
   setAdminId(user.id);
-  const [reportsResult,studentsResult,announcementsResult,historyResult,notesResult,analyticsResult,totalCountResult,resolvedCountResult,openCountResult,resolvedEventsResult]=await Promise.all([
+  const [reportsResult,studentsResult,announcementsResult,historyResult,notesResult,totalCountResult,resolvedCountResult,openCountResult]=await Promise.all([
    supabase.from("complaints").select("*").order("created_at",{ascending:false}).limit(500),
    supabase.from("profiles").select("id,full_name,email,matric_number,course_of_study,academic_level,avatar_url,created_at").order("created_at",{ascending:false}).limit(500),
    supabase.from("announcements").select("*").order("created_at",{ascending:false}).limit(100),
    supabase.from("complaint_status_history").select("id,complaint_id,new_status,note,created_at").order("created_at",{ascending:false}).limit(100),
    supabase.from("admin_report_notes").select("id,complaint_id,note,created_at").order("created_at",{ascending:false}).limit(300),
-   supabase.from("complaints").select("id,category,location,status,created_at").order("created_at",{ascending:false}).limit(5000),
    supabase.from("complaints").select("id",{count:"exact",head:true}),
    supabase.from("complaints").select("id",{count:"exact",head:true}).eq("status","resolved"),
    supabase.from("complaints").select("id",{count:"exact",head:true}).neq("status","resolved"),
-   supabase.from("complaint_status_history").select("complaint_id,created_at").eq("new_status","resolved").order("created_at",{ascending:true}).limit(5000)
   ]);
   if(!live)return;
   if(reportsResult.error)setMessage("Reports could not be loaded: "+reportsResult.error.message);
@@ -74,13 +73,30 @@ export default function AdminPage(){
   setAnnouncements((announcementsResult.data??[]) as Notice[]);
   setHistory((historyResult.data??[]) as History[]);
   setNotes((notesResult.data??[]) as AdminNote[]);
-  setAnalyticsRows((analyticsResult.data??[]) as AnalyticsReport[]);
-  setResolvedEvents((resolvedEventsResult.data??[]) as ResolvedEvent[]);
   setAnalyticsTotal(totalCountResult.count??null);
   setAnalyticsResolved(resolvedCountResult.count??null);
   setAnalyticsOpen(openCountResult.count??null);
   setBusy(false);
  })();return()=>{live=false}},[router]);
+
+ useEffect(()=>{
+  if(section!=="analytics"||!adminId||analyticsLoaded)return;
+  let active=true;
+  setBusy(true);
+  (async()=>{
+   const supabase=createClient();
+   const [analyticsResult,resolvedEventsResult]=await Promise.all([
+    supabase.from("complaints").select("id,category,location,status,created_at").order("created_at",{ascending:false}).limit(5000),
+    supabase.from("complaint_status_history").select("complaint_id,created_at").eq("new_status","resolved").order("created_at",{ascending:true}).limit(5000)
+   ]);
+   if(!active)return;
+   setAnalyticsRows((analyticsResult.data??[]) as AnalyticsReport[]);
+   setResolvedEvents((resolvedEventsResult.data??[]) as ResolvedEvent[]);
+   setAnalyticsLoaded(true);
+   setBusy(false);
+  })();
+  return()=>{active=false};
+ },[section,adminId,analyticsLoaded]);
 
  const filtered=useMemo(()=>rows.filter(row=>
   (statusFilter==="all"||row.status===statusFilter)&&(categoryFilter==="all"||row.category===categoryFilter)&&

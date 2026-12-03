@@ -85,9 +85,9 @@ export default function ExplorePage() {
       {message && <p className="form-notice" role="status">{message}</p>}
       {busy ? <div className="empty-state"><LoaderCircle className="spin" size={20}/> Loading campus reports…</div> : filtered.length===0 ? <div className="empty-state">No reports match those filters. Try changing your search.</div> : <div className="feed-list">{filtered.map(row=><article className="complaint-card" key={row.id}>
         <div className="card-meta"><span className="category-label">{row.category} · {row.tracking_code}</span><span className={`status-pill ${row.status}`}><Activity size={12}/>{labels[row.status]}</span></div>
-        <h3><Link href={`/report/${row.id}`}>{row.title}</Link></h3>{row.image_url && <img className="report-card-photo" src={row.image_url} alt={`Photo for ${row.title}`} loading="lazy"/>}<p>{row.description}</p>
+        <h3><Link href={`/report/${row.id}?from=/explore`}>{row.title}</Link></h3>{row.image_url && <img className="report-card-photo" src={row.image_url} alt={`Photo for ${row.title}`} loading="lazy"/>}<p>{row.description}</p>
         <div className="card-footer"><span className="engagement"><span><MapPin size={13}/>{row.location}</span></span><span>{new Date(row.created_at).toLocaleDateString()}</span></div>
-        <div className="explore-card-actions"><button className={`vote-button ${mine.has(row.id)?"voted":""}`} disabled={voting===row.id} onClick={()=>toggleVote(row)}><ThumbsUp size={15}/>{mine.has(row.id)?"Supported":"Support"} · {counts[row.id] ?? 0}</button><Link className="text-action" href={`/report/${row.id}`}>View discussion</Link></div>
+        <div className="explore-card-actions"><button className={`vote-button ${mine.has(row.id)?"voted":""}`} disabled={voting===row.id} onClick={()=>toggleVote(row)}><ThumbsUp size={15}/>{mine.has(row.id)?"Supported":"Support"} · {counts[row.id] ?? 0}</button><Link className="text-action" href={`/report/${row.id}?from=/explore`}>View discussion</Link></div>
       </article>)}</div>}
     </div>
     <nav className="bottom-nav"><Link className="nav-item" href="/dashboard"><Activity size={19}/>Home</Link><Link className="nav-item active" href="/explore"><Compass size={19}/>Explore</Link><Link className="nav-item" href="/profile"><UserRound size={19}/>Profile</Link></nav>

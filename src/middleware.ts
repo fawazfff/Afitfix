@@ -59,8 +59,8 @@ export async function middleware(request: NextRequest) {
     const isAdmin = !error && profile?.role === "admin";
 
     if (isAdmin && isStudentExperience) {
-      const reportMatch = pathname.match(/^\\/report\\/([^/]+)$/);
-      const destination = reportMatch ? `/admin/reports/${reportMatch}` : "/admin";
+      const reportId = pathname.startsWith("/report/") ? pathname.slice("/report/".length).split("/")[0] : null;
+      const destination = reportId ? `/admin/reports/${reportId}` : "/admin";
       return redirectWithCookies(new URL(destination, request.url));
     }
 

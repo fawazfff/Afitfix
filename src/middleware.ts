@@ -14,10 +14,15 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isAdminLogin = pathname === "/admin/login";
-  const requiresAuth =
+  const isStudentExperience =
     pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/report") ||
+    pathname.startsWith("/explore") ||
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/my-reports") ||
     pathname.startsWith("/notifications") ||
+    pathname.startsWith("/report");
+  const requiresAuth =
+    isStudentExperience ||
     (pathname.startsWith("/admin") && !isAdminLogin);
 
   if (!url || !key) {
@@ -48,17 +53,24 @@ export async function middleware(request: NextRequest) {
     return redirectWithCookies(loginUrl);
   }
 
-  if (pathname.startsWith("/admin") && !isAdminLogin && user) {
+  if (user) {
     const { data: profile, error } = await supabase
       .from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (error || profile?.role !== "admin") {
+    const isAdmin = !error && profile?.role === "admin";
+
+    if (isAdmin && isStudentExperience) {
+      const reportMatch = pathname.match(/^\\/report\\/([^/]+)$/);
+      const destination = reportMatch ? `/admin/reports/${reportMatch[1]}` : "/admin";
+      return redirectWithCookies(new URL(destination, request.url));
+    }
+
+    if (pathname.startsWith("/admin") && !isAdminLogin && !isAdmin) {
       return redirectWithCookies(new URL("/dashboard", request.url));
     }
-  }
 
-  if (isAdminLogin && user) {
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (profile?.role === "admin") return redirectWithCookies(new URL("/admin", request.url));
+    if (isAdminLogin && isAdmin) {
+      return redirectWithCookies(new URL("/admin", request.url));
+    }
   }
 
   return response;

@@ -36,16 +36,16 @@ export default function ReportDetailPage(){
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profile?.role==="admin"){router.replace(`/admin/reports/${params.id}`);return;}
   setUserId(user.id);
-  const [{data:r,error},{data:c},{data:v},{data:myVote},{data:h}]=await Promise.all([
+  const [{data:r,error},{data:c},{count:v},{data:myVote},{data:h}]=await Promise.all([
    supabase.from("complaints").select("*").eq("id",params.id).single(),
-   supabase.from("complaint_comments").select("id,content,created_at,user_id").eq("complaint_id",params.id).order("created_at",{ascending:true}),
-   supabase.from("complaint_votes").select("id").eq("complaint_id",params.id),
+   supabase.from("complaint_comments").select("id,content,created_at,user_id").eq("complaint_id",params.id).order("created_at",{ascending:true}).limit(100),
+   supabase.from("complaint_votes").select("id",{count:"exact",head:true}).eq("complaint_id",params.id),
    supabase.from("complaint_votes").select("id").eq("complaint_id",params.id).eq("user_id",user.id).maybeSingle(),
-   supabase.from("complaint_status_history").select("id,old_status,new_status,note,created_at").eq("complaint_id",params.id).order("created_at",{ascending:false})
+   supabase.from("complaint_status_history").select("id,old_status,new_status,note,created_at").eq("complaint_id",params.id).order("created_at",{ascending:false}).limit(50)
   ]);
   if(!active)return;
   if(error)setMessage(error.message);else setReport(r as Complaint);
-  setComments((c??[]) as CommentRow[]);setVotes(v?.length??0);setVoted(Boolean(myVote));setHistory((h??[]) as HistoryRow[]);setBusy(false);
+  setComments((c??[]) as CommentRow[]);setVotes(v??0);setVoted(Boolean(myVote));setHistory((h??[]) as HistoryRow[]);setBusy(false);
  })();return()=>{active=false}},[params.id,router]);
  async function toggleVote(){
   const supabase=createClient();setMessage("");

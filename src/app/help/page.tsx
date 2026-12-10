@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BookOpen, FilePlus2, MessageCircle, Bell, ClipboardList } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ export default async function HelpPage() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (profile?.role === "admin") redirect("/admin");
   return <main className="app-shell">
-    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><SignOutButton/></div></header>
+    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span>Afitfix</Link><div className="topbar-actions"><SignOutButton/></div></header>
     <div className="page-wrap">
       <section className="welcome"><span className="eyebrow">AFITFIX SUPPORT</span><h1>Help and guidance</h1><p>Find your way around Afitfix and learn how to use the main features.</p></section>
       <WelcomeGuide showLauncher />

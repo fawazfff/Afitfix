@@ -53,7 +53,9 @@ export async function middleware(request: NextRequest) {
     return redirectWithCookies(loginUrl);
   }
 
-  if (user) {
+  // Only look up the role when a route actually depends on it.
+  const needsRole = isStudentExperience || pathname.startsWith("/admin");
+  if (user && needsRole) {
     const { data: profile, error } = await supabase
       .from("profiles").select("role").eq("id", user.id).maybeSingle();
     const isAdmin = !error && profile?.role === "admin";

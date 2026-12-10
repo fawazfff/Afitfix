@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -38,7 +39,7 @@ export default function AdminLoginPage() {
     <main className="auth-shell">
       <Link href="/" className="auth-back"><ArrowLeft size={17} /> Back to Afitfix</Link>
       <section className="auth-card">
-        <div className="brand auth-brand"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</div>
+        <div className="brand auth-brand"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span>Afitfix</div>
         <span className="eyebrow"><ShieldCheck size={14} /> Administration</span>
         <h1>Admin sign in</h1>
         <p className="auth-copy">Sign in to manage campus reports and update their progress.</p>

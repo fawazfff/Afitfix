@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, BarChart3, BookOpen, CheckCircle2, ClipboardList, LoaderCircle, Megaphone, Search, ShieldCheck, Users } from "lucide-react";
@@ -196,7 +197,7 @@ export default function AdminPage(){
 
  return <main className="admin-shell">
   <aside className="admin-sidebar">
-   <Link className="admin-brand" href="/"><span className="brand-mark"><img src="/afit-crest.png" alt=""/></span><span>Afitfix<small>ADMINISTRATION</small></span></Link>
+   <Link className="admin-brand" href="/"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span><span>Afitfix<small>ADMINISTRATION</small></span></Link>
    <div className="admin-nav-label">WORKSPACE</div>
    <nav>{sections.map(item=><button key={item.id} className={section===item.id?"active":""} onClick={()=>setSection(item.id)}><item.icon size={18}/>{item.label}{item.id==="reports"&&<span>{rows.length}</span>}</button>)}</nav>
    <div className="admin-sidebar-bottom"><SignOutButton/></div>

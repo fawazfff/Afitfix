@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, Bell, Compass, Filter, LoaderCircle, MapPin, Search, ThumbsUp, UserRound } from "lucide-react";
@@ -70,14 +71,14 @@ export default function ExplorePage() {
       : await supabase.from("complaint_votes").insert({complaint_id:row.id,user_id:userId});
     if (result.error) setMessage(result.error.message);
     else {
-      setMine(current => { const next = new Set(current); hasVote ? next.delete(row.id) : next.add(row.id); return next; });
+      setMine(current => { const next = new Set(current); if (hasVote) next.delete(row.id); else next.add(row.id); return next; });
       setCounts(current => ({...current,[row.id]:Math.max(0,(current[row.id] ?? 0)+(hasVote?-1:1))}));
     }
     setVoting(null);
   }
 
   return <main className="app-shell">
-    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
+    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
     <div className="page-wrap">
       <section className="welcome"><span className="eyebrow">AFIT community</span><h1>Explore campus</h1><p>Find reports, support issues that matter and follow the conversation.</p></section>
       <section className="explore-tools">

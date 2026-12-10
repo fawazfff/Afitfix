@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, ShieldCheck, Wrench, Zap, MapPin, Accessibility, Camera } from "lucide-react";
+import { ArrowLeft, ArrowRight, Wrench, Zap, MapPin, Accessibility, Camera } from "lucide-react";
 const categories=[
  {icon:Wrench,title:"Facilities and repairs",body:"Broken doors, damaged desks, leaking taps, faulty fittings and maintenance issues."},
  {icon:Zap,title:"Power and utilities",body:"Electricity, lighting, water supply and other essential campus services."},

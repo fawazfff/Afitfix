@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 
 const questions = [
   ["Who can submit a report?","AFIT students with an Afitfix account can submit campus issue reports and follow the reports they create."],

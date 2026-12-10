@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Activity, ArrowRight, Bell, MapPin, Compass, UserRound, ClipboardList, CheckCircle2, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -77,7 +78,7 @@ export default async function DashboardPage() {
   const resolved = resolvedCount ?? 0;
 
   return <main className="app-shell student-home">
-    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><span className="avatar">{firstName.slice(0,2).toUpperCase()}</span><SignOutButton/></div></header>
+    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><span className="avatar">{firstName.slice(0,2).toUpperCase()}</span><SignOutButton/></div></header>
     <WelcomeGuide autoStart />
     <div className="page-wrap student-home-wrap">
       <section className="student-greeting"><div><span className="eyebrow">AFIT · STUDENT HOME</span><h1>Good day, {firstName}.</h1><p>Here’s what’s happening around campus.</p></div><span className="greeting-date">Your campus, in view</span></section>

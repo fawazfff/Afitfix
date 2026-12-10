@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Bell, Camera, Compass, LoaderCircle, Save, UserRound } from "lucide-react";
@@ -117,7 +118,7 @@ export default function ProfilePage() {
   }
 
   return <main className="app-shell">
-    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
+    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
     <div className="page-wrap">
       <section className="welcome"><span className="eyebrow">Your account</span><h1>Your profile</h1><p>Make sure your student details are correct.</p><Link className="text-action" href="/help">Help and platform guide <ArrowRight size={15}/></Link></section>
       <section className="complaint-card profile-card profile-editor">

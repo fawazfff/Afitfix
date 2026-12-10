@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, MessageCircle, ShieldCheck, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, MessageCircle, MapPin } from "lucide-react";
 
 const steps = [
  {n:"01",icon:ClipboardList,title:"Create a clear report",body:"Choose the category, write a useful title and explain what you noticed. Add a photo if it helps show the problem."},

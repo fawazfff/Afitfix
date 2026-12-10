@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Activity, ArrowLeft, Bell, MapPin, Plus, Compass, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ export default async function MyReportsPage() {
   const { data, error } = await supabase.from("complaints").select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at").eq("user_id", user.id).order("created_at", { ascending: false });
   const rows = (data ?? []) as Complaint[];
   return <main className="app-shell">
-    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
+    <header className="topbar"><Link className="brand" href="/dashboard"><span className="brand-mark"><Image src="/afit-crest.png" alt="" width={36} height={36} /></span>Afitfix</Link><div className="topbar-actions"><Link className="icon-button" href="/notifications" aria-label="Notifications"><Bell size={18}/></Link><SignOutButton/></div></header>
     <div className="page-wrap"><section className="welcome"><span className="eyebrow">Your activity</span><h1>My reports</h1><p>Every campus issue you have submitted, together in one place.</p></section>
       <div className="section-heading"><h2>Your submissions</h2><span>{rows.length} total</span></div>
       {error ? <div className="empty-state">Could not load your reports. Please refresh and try again.</div> : rows.length===0 ? <div className="empty-state">You have not submitted a report yet. When you do, it will appear here.<p><Link className="primary-button" href="/report/new">Create your first report <Plus size={16}/></Link></p></div> : <div className="feed-list">{rows.map(row=><article className="complaint-card" key={row.id}>

@@ -21,9 +21,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/my-reports") ||
     pathname.startsWith("/notifications") ||
     pathname.startsWith("/report");
-  const requiresAuth =
-    isStudentExperience ||
-    (pathname.startsWith("/admin") && !isAdminLogin);
+  const requiresAuth = isStudentExperience || (pathname.startsWith("/admin") && !isAdminLogin);
 
   if (!url || !key) {
     if (requiresAuth) {
@@ -45,7 +43,9 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (requiresAuth && !user) {
     const loginUrl = new URL(pathname.startsWith("/admin") ? "/admin/login" : "/login", request.url);
@@ -56,8 +56,7 @@ export async function middleware(request: NextRequest) {
   // Only look up the role when a route actually depends on it.
   const needsRole = isStudentExperience || pathname.startsWith("/admin");
   if (user && needsRole) {
-    const { data: profile, error } = await supabase
-      .from("profiles").select("role").eq("id", user.id).maybeSingle();
+    const { data: profile, error } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     const isAdmin = !error && profile?.role === "admin";
 
     if (isAdmin && isStudentExperience) {

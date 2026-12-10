@@ -15,7 +15,9 @@ export default function Loading() {
         <div className="route-loading-panel route-loading-panel-small" />
       </div>
       <span className="route-loading-message">Getting things ready…</span>
-      <Link href="/dashboard" className="route-loading-home">Back to dashboard</Link>
+      <Link href="/dashboard" className="route-loading-home">
+        Back to dashboard
+      </Link>
     </main>
   );
 }

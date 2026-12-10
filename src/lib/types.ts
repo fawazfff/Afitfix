@@ -1,21 +1,8 @@
 export type ComplaintStatus =
-  | "submitted"
-  | "under_review"
-  | "assigned"
-  | "in_progress"
-  | "awaiting_confirmation"
-  | "resolved"
-  | "reopened";
+  "submitted" | "under_review" | "assigned" | "in_progress" | "awaiting_confirmation" | "resolved" | "reopened";
 
 export type ComplaintCategory =
-  | "Electricity"
-  | "Water & Plumbing"
-  | "Classroom"
-  | "Hostel"
-  | "Laboratory"
-  | "Cleanliness"
-  | "Internet"
-  | "Other";
+  "Electricity" | "Water & Plumbing" | "Classroom" | "Hostel" | "Laboratory" | "Cleanliness" | "Internet" | "Other";
 
 export type UserRole = "student" | "admin";
 

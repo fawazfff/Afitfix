@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -36,26 +37,56 @@ export default function AdminLoginPage() {
 
   return (
     <main className="auth-shell">
-      <Link href="/" className="auth-back"><ArrowLeft size={17} /> Back to Afitfix</Link>
+      <Link href="/" className="auth-back">
+        <ArrowLeft size={17} /> Back to Afitfix
+      </Link>
       <section className="auth-card">
-        <div className="brand auth-brand"><span className="brand-mark"><img src="/afit-crest.png" alt="" /></span>Afitfix</div>
-        <span className="eyebrow"><ShieldCheck size={14} /> Administration</span>
+        <div className="brand auth-brand">
+          <span className="brand-mark">
+            <Image src="/afit-crest.png" alt="" width={36} height={36} />
+          </span>
+          Afitfix
+        </div>
+        <span className="eyebrow">
+          <ShieldCheck size={14} /> Administration
+        </span>
         <h1>Admin sign in</h1>
         <p className="auth-copy">Sign in to manage campus reports and update their progress.</p>
         <form className="auth-form" onSubmit={submit}>
-          <label>Admin username
-            <input required autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter admin username" />
+          <label>
+            Admin username
+            <input
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="Enter admin username"
+            />
           </label>
-          <label>Password
-            <input required type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter admin password" />
+          <label>
+            Password
+            <input
+              required
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter admin password"
+            />
           </label>
-          {message && <p className="form-notice" role="alert">{message}</p>}
+          {message && (
+            <p className="form-notice" role="alert">
+              {message}
+            </p>
+          )}
           <button className="primary-button auth-submit" disabled={busy}>
             {busy && <LoaderCircle className="spin" size={17} />}
             {busy ? "Signing in…" : "Sign in to admin"}
           </button>
         </form>
-        <p className="auth-switch"><Link href="/login">Student login</Link></p>
+        <p className="auth-switch">
+          <Link href="/login">Student login</Link>
+        </p>
       </section>
     </main>
   );

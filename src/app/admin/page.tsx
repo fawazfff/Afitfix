@@ -123,41 +123,33 @@ export default function AdminPage() {
         return;
       }
       setAdminId(user.id);
-      const [
-        reportsResult,
-        studentsResult,
-        announcementsResult,
-        historyResult,
-        notesResult,
-        totalCountResult,
-        resolvedCountResult,
-        openCountResult,
-      ] = await Promise.all([
-        supabase
-          .from("complaints")
-          .select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at")
-          .order("created_at", { ascending: false })
-          .limit(500),
-        supabase
-          .from("profiles")
-          .select("id,full_name,email,matric_number,course_of_study,academic_level,avatar_url,created_at")
-          .order("created_at", { ascending: false })
-          .limit(500),
-        supabase.from("announcements").select("*").order("created_at", { ascending: false }).limit(100),
-        supabase
-          .from("complaint_status_history")
-          .select("id,complaint_id,new_status,note,created_at")
-          .order("created_at", { ascending: false })
-          .limit(100),
-        supabase
-          .from("admin_report_notes")
-          .select("id,complaint_id,note,created_at")
-          .order("created_at", { ascending: false })
-          .limit(300),
-        supabase.from("complaints").select("id", { count: "exact", head: true }),
-        supabase.from("complaints").select("id", { count: "exact", head: true }).eq("status", "resolved"),
-        supabase.from("complaints").select("id", { count: "exact", head: true }).neq("status", "resolved"),
-      ]);
+      const [reportsResult, studentsResult, announcementsResult, historyResult, notesResult, countsResult] =
+        await Promise.all([
+          supabase
+            .from("complaints")
+            .select(
+              "id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at",
+            )
+            .order("created_at", { ascending: false })
+            .limit(500),
+          supabase
+            .from("profiles")
+            .select("id,full_name,email,matric_number,course_of_study,academic_level,avatar_url,created_at")
+            .order("created_at", { ascending: false })
+            .limit(500),
+          supabase.from("announcements").select("*").order("created_at", { ascending: false }).limit(100),
+          supabase
+            .from("complaint_status_history")
+            .select("id,complaint_id,new_status,note,created_at")
+            .order("created_at", { ascending: false })
+            .limit(100),
+          supabase
+            .from("admin_report_notes")
+            .select("id,complaint_id,note,created_at")
+            .order("created_at", { ascending: false })
+            .limit(300),
+          supabase.rpc("report_status_counts").single(),
+        ]);
       if (!live) return;
       if (reportsResult.error) setMessage("Reports could not be loaded: " + reportsResult.error.message);
       setRows((reportsResult.data ?? []) as Complaint[]);
@@ -165,9 +157,23 @@ export default function AdminPage() {
       setAnnouncements((announcementsResult.data ?? []) as Notice[]);
       setHistory((historyResult.data ?? []) as History[]);
       setNotes((notesResult.data ?? []) as AdminNote[]);
-      setAnalyticsTotal(totalCountResult.count ?? null);
-      setAnalyticsResolved(resolvedCountResult.count ?? null);
-      setAnalyticsOpen(openCountResult.count ?? null);
+      const counts = countsResult.data as { total: number; resolved: number; open_count: number } | null;
+      if (counts) {
+        setAnalyticsTotal(Number(counts.total));
+        setAnalyticsResolved(Number(counts.resolved));
+        setAnalyticsOpen(Number(counts.open_count));
+      } else {
+        // Fallback if the database function has not been installed yet.
+        const [t, r, o] = await Promise.all([
+          supabase.from("complaints").select("id", { count: "exact", head: true }),
+          supabase.from("complaints").select("id", { count: "exact", head: true }).eq("status", "resolved"),
+          supabase.from("complaints").select("id", { count: "exact", head: true }).neq("status", "resolved"),
+        ]);
+        if (!live) return;
+        setAnalyticsTotal(t.count ?? null);
+        setAnalyticsResolved(r.count ?? null);
+        setAnalyticsOpen(o.count ?? null);
+      }
       setBusy(false);
     })();
     return () => {

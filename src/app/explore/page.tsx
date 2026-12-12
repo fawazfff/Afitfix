@@ -67,23 +67,30 @@ export default function ExplorePage() {
       if (error) setMessage("Campus reports could not be loaded. Please refresh.");
       const list = (data ?? []) as Complaint[];
       setRows(list);
-      const { data: votes } = list.length
-        ? await supabase
-            .from("complaint_votes")
-            .select("complaint_id,user_id")
-            .in(
-              "complaint_id",
-              list.map((row) => row.id),
-            )
-        : { data: [] };
-      if (!active) return;
-      const voteRows = (votes ?? []) as Vote[];
       const nextCounts: Record<string, number> = {};
       const nextMine = new Set<string>();
-      voteRows.forEach((v) => {
-        nextCounts[v.complaint_id] = (nextCounts[v.complaint_id] ?? 0) + 1;
-        if (v.user_id === user.id) nextMine.add(v.complaint_id);
-      });
+      if (list.length) {
+        const ids = list.map((row) => row.id);
+        const summary = await supabase.rpc("report_vote_summary", { p_ids: ids });
+        if (!active) return;
+        if (!summary.error) {
+          (summary.data as { complaint_id: string; vote_count: number; voted: boolean }[]).forEach((v) => {
+            nextCounts[v.complaint_id] = Number(v.vote_count);
+            if (v.voted) nextMine.add(v.complaint_id);
+          });
+        } else {
+          // Fallback if the database function has not been installed yet.
+          const { data: votes } = await supabase
+            .from("complaint_votes")
+            .select("complaint_id,user_id")
+            .in("complaint_id", ids);
+          if (!active) return;
+          ((votes ?? []) as Vote[]).forEach((v) => {
+            nextCounts[v.complaint_id] = (nextCounts[v.complaint_id] ?? 0) + 1;
+            if (v.user_id === user.id) nextMine.add(v.complaint_id);
+          });
+        }
+      }
       setCounts(nextCounts);
       setMine(nextMine);
       setBusy(false);

@@ -4533,3 +4533,141 @@ a {
     animation: none;
   }
 }
+
+/* Product design direction: clear AFIT identity, less template styling */
+:root {
+  --canvas: #f7f9fc;
+  --surface: #ffffff;
+  --ink: #172b45;
+  --muted: #66768b;
+  --line: #dfe6ef;
+  --brand: #174ea6;
+  --brand-soft: #edf3fb;
+}
+
+/* Use structure and spacing instead of turning every section into a card. */
+.complaint-card,
+.stat-card,
+.auth-card,
+.report-card,
+.detail-card,
+.admin-panel,
+.admin-report-card,
+.admin-stats > article,
+.admin-overview-grid > section,
+.help-guide-list article,
+.welcome-guide,
+.welcome-guide-location {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.complaint-card,
+.stat-card,
+.auth-card,
+.report-card,
+.detail-card,
+.admin-panel,
+.admin-report-card,
+.admin-stats > article,
+.admin-overview-grid > section,
+.help-guide-list article {
+  border-color: var(--line);
+}
+
+.primary-button,
+.auth-submit,
+.secondary-button,
+.text-action,
+.signout-button,
+.icon-button,
+.help-guide-launcher,
+.vote-button,
+.upload-label {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+/* Keep the public site recognisably AFIT, not a pastel editorial template. */
+.marketing-shell {
+  background: #fff;
+  color: #172b45;
+}
+.marketing-nav {
+  background: rgb(255 255 255 / 96%);
+  border-bottom-color: #dfe6ef;
+}
+.hero-kicker {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--brand);
+}
+.hero-copy h1 em,
+.section-heading-large h2 em,
+.how-heading h2 em,
+.progress-copy h2 em,
+.faq-layout h2 em,
+.final-cta h2 em {
+  color: var(--brand);
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+.button {
+  border-radius: 6px;
+  box-shadow: none;
+}
+.button:hover {
+  box-shadow: none;
+}
+.button-dark,
+.button-orange {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: none;
+}
+.button-dark:hover,
+.button-orange:hover {
+  background: #103c83;
+  box-shadow: none;
+}
+.button-outline {
+  border-color: var(--brand);
+  color: var(--brand);
+  box-shadow: none;
+}
+.button-outline:hover {
+  background: var(--brand-soft);
+  box-shadow: none;
+}
+
+/* Inputs stay obvious without adding decorative chrome. */
+.auth-form input,
+.auth-form textarea,
+.auth-form select,
+.admin-note-label textarea,
+.admin-note-label select,
+.comment-form textarea {
+  border-radius: 6px;
+  box-shadow: none;
+}
+.auth-form input:focus,
+.auth-form textarea:focus,
+.auth-form select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgb(23 78 166 / 12%);
+}
+
+/* Respect users who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

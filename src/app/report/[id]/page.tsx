@@ -49,21 +49,23 @@ export default function ReportDetailPage() {
     (async () => {
       const supabase = createClient();
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) {
         router.replace("/login");
-        return;
-      }
-      const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      if (profile?.role === "admin") {
-        router.replace(`/admin/reports/${params.id}`);
         return;
       }
       setUserId(user.id);
       const [{ data: r, error }, { data: c, count: commentTotal }, { count: v }, { data: myVote }, { data: h }] =
         await Promise.all([
-          supabase.from("complaints").select("*").eq("id", params.id).single(),
+          supabase
+            .from("complaints")
+            .select(
+              "id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at",
+            )
+            .eq("id", params.id)
+            .single(),
           supabase
             .from("complaint_comments")
             .select("id,content,created_at,user_id", { count: "exact" })
@@ -191,7 +193,13 @@ export default function ReportDetailPage() {
           <span>{new Date(report.created_at).toLocaleDateString()}</span>
         </div>
         {report.image_url && (
-          <img className="report-photo" src={report.image_url} alt="Photo attached to this campus report" />
+          <img
+            loading="lazy"
+            decoding="async"
+            className="report-photo"
+            src={report.image_url}
+            alt="Photo attached to this campus report"
+          />
         )}
         <button className={`vote-button ${voted ? "voted" : ""}`} onClick={toggleVote}>
           <ThumbsUp size={17} />

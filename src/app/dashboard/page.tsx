@@ -87,9 +87,7 @@ export default async function DashboardPage() {
   const [
     { data: profile },
     { data: complaints, error: complaintsError },
-    { count: totalCount, error: totalError },
-    { count: activeCount, error: activeError },
-    { count: resolvedCount, error: resolvedError },
+    { data: statusRows, error: countError },
     { data: announcements },
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
@@ -98,17 +96,7 @@ export default async function DashboardPage() {
       .select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at")
       .order("created_at", { ascending: false })
       .limit(5),
-    supabase.from("complaints").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-    supabase
-      .from("complaints")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .neq("status", "resolved"),
-    supabase
-      .from("complaints")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("status", "resolved"),
+    supabase.from("complaints").select("status").eq("user_id", user.id),
     supabase
       .from("announcements")
       .select("id,title,body,created_at,is_pinned")
@@ -120,10 +108,9 @@ export default async function DashboardPage() {
 
   const rows = (complaints ?? []) as Complaint[];
   const firstName = profile?.full_name?.split(" ")[0] || "there";
-  const countError = totalError || activeError || resolvedError;
-  const total = totalCount ?? 0;
-  const active = activeCount ?? 0;
-  const resolved = resolvedCount ?? 0;
+  const total = statusRows?.length ?? 0;
+  const resolved = statusRows?.filter((row) => row.status === "resolved").length ?? 0;
+  const active = total - resolved;
 
   return (
     <main className="app-shell student-home">

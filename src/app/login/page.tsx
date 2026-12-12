@@ -11,7 +11,11 @@ export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "signup") setMode("signup");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") setMode("signup");
+    if (params.get("error") === "oauth_callback") {
+      setMessage("Google sign-in could not be completed. Please try again.");
+    }
   }, []);
   const [fullName, setFullName] = useState("");
   const [matric, setMatric] = useState("");

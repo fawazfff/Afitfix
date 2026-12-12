@@ -87,8 +87,9 @@ export function WelcomeGuide({ autoStart = false, showLauncher = false }: Props)
     let active = true;
     (async () => {
       const {
-        data: { user },
-      } = await createClient().auth.getUser();
+        data: { session },
+      } = await createClient().auth.getSession();
+      const user = session?.user;
       if (active && user?.user_metadata?.afitfix_onboarding_pending === true) setOpen(true);
     })();
     return () => {

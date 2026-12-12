@@ -11,7 +11,11 @@ export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "signup") setMode("signup");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") setMode("signup");
+    if (params.get("error") === "oauth_callback") {
+      setMessage("Google sign-in could not be completed. Please try again.");
+    }
   }, []);
   const [fullName, setFullName] = useState("");
   const [matric, setMatric] = useState("");
@@ -35,6 +39,24 @@ export default function LoginPage() {
     setPhoto(file);
     setPreview(file ? URL.createObjectURL(file) : "");
     setMessage("");
+  }
+
+  async function continueWithGoogle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Google sign-in could not be started.");
+      setBusy(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -248,6 +270,15 @@ export default function LoginPage() {
             {mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
+        <button
+          className="secondary-button auth-google-button"
+          type="button"
+          onClick={() => void continueWithGoogle()}
+          disabled={busy}
+        >
+          <strong aria-hidden="true">G</strong>
+          Continue with Google
+        </button>
         <p className="auth-switch">
           {mode === "signin" ? "New to Afitfix?" : "Already registered?"}{" "}
           <button

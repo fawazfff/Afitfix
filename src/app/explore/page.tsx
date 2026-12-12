@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, Bell, Compass, Filter, LoaderCircle, MapPin, Search, ThumbsUp, UserRound } from "lucide-react";
+import { Activity, Bell, Compass, Filter, LoaderCircle, MapPin, RefreshCw, Search, ThumbsUp, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SignOutButton } from "@/app/components/sign-out-button";
 import type { Complaint, ComplaintStatus } from "@/lib/types";
@@ -38,6 +38,10 @@ export default function ExplorePage() {
   const [mine, setMine] = useState<Set<string>>(new Set());
   const [userId, setUserId] = useState("");
   const [busy, setBusy] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const loadingRef = useRef(false);
+  const lastLoadedAt = useRef(0);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All categories");
@@ -45,9 +49,16 @@ export default function ExplorePage() {
   const [sort, setSort] = useState("newest");
   const [voting, setVoting] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
+  const loadReports = useCallback(async (force = false) => {
+    if (loadingRef.current) return;
+    if (!force && Date.now() - lastLoadedAt.current < 30_000) return;
+    loadingRef.current = true;
+    const isFirstLoad = lastLoadedAt.current === 0;
+    if (isFirstLoad) setBusy(true);
+    else setRefreshing(true);
+    setMessage("");
+
+    try {
       const supabase = createClient();
       const {
         data: { user },
@@ -62,35 +73,51 @@ export default function ExplorePage() {
         .select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at")
         .order("created_at", { ascending: false })
         .limit(200);
-      if (!active) return;
-      if (error) setMessage("Campus reports could not be loaded. Please refresh.");
+      if (error) throw error;
       const list = (data ?? []) as Complaint[];
       setRows(list);
-      const { data: votes } = list.length
+
+      const { data: votes, error: votesError } = list.length
         ? await supabase
             .from("complaint_votes")
             .select("complaint_id,user_id")
-            .in(
-              "complaint_id",
-              list.map((row) => row.id),
-            )
-        : { data: [] };
-      if (!active) return;
+            .in("complaint_id", list.map((row) => row.id))
+        : { data: [], error: null };
+      if (votesError) throw votesError;
+
       const voteRows = (votes ?? []) as Vote[];
       const nextCounts: Record<string, number> = {};
       const nextMine = new Set<string>();
-      voteRows.forEach((v) => {
-        nextCounts[v.complaint_id] = (nextCounts[v.complaint_id] ?? 0) + 1;
-        if (v.user_id === user.id) nextMine.add(v.complaint_id);
+      voteRows.forEach((vote) => {
+        nextCounts[vote.complaint_id] = (nextCounts[vote.complaint_id] ?? 0) + 1;
+        if (vote.user_id === user.id) nextMine.add(vote.complaint_id);
       });
       setCounts(nextCounts);
       setMine(nextMine);
+      lastLoadedAt.current = Date.now();
+      setLastUpdated(new Date());
+    } catch {
+      setMessage("Campus reports could not be refreshed. Check your connection and try again.");
+    } finally {
       setBusy(false);
-    })();
-    return () => {
-      active = false;
-    };
+      setRefreshing(false);
+      loadingRef.current = false;
+    }
   }, [router]);
+
+  useEffect(() => {
+    void loadReports(true);
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadReports();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadReports]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -195,10 +222,27 @@ export default function ExplorePage() {
         </section>
         <div className="section-heading">
           <h2>Community reports</h2>
-          <span>
-            {filtered.length} {filtered.length === 1 ? "report" : "reports"}
-          </span>
+          <div className="explore-refresh-controls">
+            <span>
+              {filtered.length} {filtered.length === 1 ? "report" : "reports"}
+            </span>
+            <button
+              className="text-action"
+              type="button"
+              onClick={() => void loadReports(true)}
+              disabled={refreshing || busy}
+              aria-label="Refresh campus reports"
+            >
+              <RefreshCw size={14} className={refreshing ? "spin" : undefined} />
+              {refreshing ? "Refreshing" : "Refresh"}
+            </button>
+          </div>
         </div>
+        {lastUpdated && (
+          <p className="muted-note" aria-live="polite">
+            Updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </p>
+        )}
         {message && (
           <p className="form-notice" role="status">
             {message}

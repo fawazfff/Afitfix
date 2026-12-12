@@ -1,0 +1,128 @@
+{
+ "clean_acc": 0.8833333333333333,
+ "clean_confusion": [
+  [
+   114,
+   36,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   30,
+   111,
+   7,
+   0,
+   0,
+   2
+  ],
+  [
+   0,
+   7,
+   137,
+   0,
+   0,
+   6
+  ],
+  [
+   0,
+   0,
+   0,
+   150,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   150,
+   0
+  ],
+  [
+   0,
+   0,
+   17,
+   0,
+   0,
+   133
+  ]
+ ],
+ "clean_coarse_acc": 0.9566666666666667,
+ "evasion_naive": {
+  "auto_human": 0.0,
+  "human_cron": 0.0,
+  "hijack_opdirected": 0.07333333333333333
+ },
+ "evasion_loo_adv": {
+  "auto_human": 0.006666666666666667,
+  "human_cron": 0.0,
+  "hijack_opdirected": 0.06666666666666667
+ },
+ "ablation_drop": {
+  "tick": {
+   "clean": 0.8811111111111111,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.04666666666666667
+  },
+  "circadian": {
+   "clean": 0.8777777777777778,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.08
+  },
+  "causal": {
+   "clean": 0.8677777777777778,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.13333333333333333
+  },
+  "burst": {
+   "clean": 0.7744444444444445,
+   "auto_human": 0.05,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.16
+  },
+  "volume": {
+   "clean": 0.8788888888888889,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.04666666666666667
+  }
+ },
+ "ablation_only": {
+  "tick": {
+   "clean": 0.5644444444444444,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.38
+  },
+  "circadian": {
+   "clean": 0.3844444444444444,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.26
+  },
+  "causal": {
+   "clean": 0.5277777777777778,
+   "auto_human": 0.03666666666666667,
+   "human_cron": 0.01,
+   "hijack_opdirected": 0.14
+  },
+  "burst": {
+   "clean": 0.8255555555555556,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.10666666666666667
+  },
+  "volume": {
+   "clean": 0.7144444444444444,
+   "auto_human": 0.0,
+   "human_cron": 0.0,
+   "hijack_opdirected": 0.18
+  }
+ }
+}

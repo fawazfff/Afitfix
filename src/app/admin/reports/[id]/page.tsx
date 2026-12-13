@@ -43,6 +43,7 @@ export default function AdminReportDetailPage() {
   const [adminId, setAdminId] = useState("");
   const [nextStatus, setNextStatus] = useState<ComplaintStatus>("submitted");
   const [progress, setProgress] = useState("");
+  const [assignedTo, setAssignedTo] = useState("");
   const [internalNote, setInternalNote] = useState("");
   const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -85,6 +86,7 @@ export default function AdminReportDetailPage() {
       }
       setReport(row as Complaint);
       setNextStatus(row.status as ComplaintStatus);
+      setAssignedTo(((row as { assigned_to?: string | null }).assigned_to ?? "") as string);
       setHistory((events ?? []) as History[]);
       setNotes((savedNotes ?? []) as AdminNote[]);
       setAdminId(user.id);
@@ -119,6 +121,19 @@ export default function AdminReportDetailPage() {
         .limit(1);
       if (data?.[0]) setHistory((current) => [data[0] as History, ...current.filter((item) => item.id !== data[0].id)]);
     }
+    setSaving(false);
+  }
+
+  async function saveAssignment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!report) return;
+    setSaving(true);
+    setMessage("");
+    const { error } = await createClient()
+      .from("complaints")
+      .update({ assigned_to: assignedTo.trim() || null })
+      .eq("id", report.id);
+    setMessage(error ? "Could not save assignment: " + error.message : "Assignment saved.");
     setSaving(false);
   }
 
@@ -248,6 +263,20 @@ export default function AdminReportDetailPage() {
               </label>
               <button className="primary-button" disabled={saving || nextStatus === report.status}>
                 {saving ? <LoaderCircle className="spin" size={16} /> : <Save size={16} />} Save status
+              </button>
+            </form>
+            <form className="admin-inline-form" onSubmit={saveAssignment}>
+              <label>
+                Assigned to (staff member or team)
+                <input
+                  maxLength={120}
+                  value={assignedTo}
+                  onChange={(event) => setAssignedTo(event.target.value)}
+                  placeholder="e.g. Estate maintenance"
+                />
+              </label>
+              <button className="primary-button" disabled={saving}>
+                {saving ? <LoaderCircle className="spin" size={16} /> : <Save size={16} />} Save assignment
               </button>
             </form>
           </article>

@@ -10,6 +10,7 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardList,
+  Download,
   LoaderCircle,
   Megaphone,
   Search,
@@ -22,6 +23,14 @@ import { SignOutButton } from "@/app/components/sign-out-button";
 
 type Section = "overview" | "analytics" | "reports" | "students" | "announcements" | "activity";
 type AnalyticsReport = { id: string; category: string; location: string; status: ComplaintStatus; created_at: string };
+type ServerAnalytics = {
+  days: { key: string; count: number }[];
+  categories: { label: string; count: number }[];
+  locations: { label: string; count: number }[];
+  statuses: { status: ComplaintStatus; count: number }[];
+  avg_resolution_hours: number | null;
+  resolution_count: number;
+};
 type ResolvedEvent = { complaint_id: string; created_at: string };
 type Student = {
   id: string;
@@ -86,6 +95,7 @@ export default function AdminPage() {
   const [rows, setRows] = useState<Complaint[]>([]);
   const [analyticsRows, setAnalyticsRows] = useState<AnalyticsReport[]>([]);
   const [analyticsLoaded, setAnalyticsLoaded] = useState(false);
+  const [serverStats, setServerStats] = useState<ServerAnalytics | null>(null);
   const [resolvedEvents, setResolvedEvents] = useState<ResolvedEvent[]>([]);
   const [analyticsTotal, setAnalyticsTotal] = useState<number | null>(null);
   const [analyticsResolved, setAnalyticsResolved] = useState<number | null>(null);
@@ -187,6 +197,15 @@ export default function AdminPage() {
     setBusy(true);
     (async () => {
       const supabase = createClient();
+      // Preferred: let the database do the counting. Falls back to downloading rows if the function is missing.
+      const stats = await supabase.rpc("admin_report_analytics");
+      if (!active) return;
+      if (!stats.error && stats.data) {
+        setServerStats(stats.data as ServerAnalytics);
+        setAnalyticsLoaded(true);
+        setBusy(false);
+        return;
+      }
       const [analyticsResult, resolvedEventsResult] = await Promise.all([
         supabase
           .from("complaints")
@@ -246,6 +265,28 @@ export default function AdminPage() {
     averageResolution,
     resolutionCount,
   } = useMemo(() => {
+    if (serverStats) {
+      const statusCounts = new Map(serverStats.statuses.map((item) => [item.status, Number(item.count)]));
+      return {
+        analyticsDays: serverStats.days.map((day) => {
+          const [year, month, date] = day.key.split("-").map(Number);
+          return {
+            key: day.key,
+            label: new Date(year, month - 1, date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+            count: Number(day.count),
+          };
+        }),
+        analyticsCategories: serverStats.categories.map((item) => ({ label: item.label, count: Number(item.count) })),
+        analyticsLocations: serverStats.locations.map((item) => ({ label: item.label, count: Number(item.count) })),
+        analyticsStatuses: statuses.map((status) => ({
+          label: labels[status],
+          status,
+          count: statusCounts.get(status) ?? 0,
+        })),
+        averageResolution: serverStats.avg_resolution_hours === null ? null : Number(serverStats.avg_resolution_hours),
+        resolutionCount: Number(serverStats.resolution_count),
+      };
+    }
     const dailyCounts = new Map<string, number>();
     const categoryCounts = new Map<string, number>();
     const locationCounts = new Map<string, number>();
@@ -301,9 +342,41 @@ export default function AdminPage() {
       averageResolution,
       resolutionCount: resolutionDurations.length,
     };
-  }, [analyticsRows, resolvedEvents]);
+  }, [analyticsRows, resolvedEvents, serverStats]);
   const resolutionRate =
     analyticsTotal && analyticsResolved !== null ? Math.round((analyticsResolved / analyticsTotal) * 100) : 0;
+
+  function exportCsv(list: Complaint[]) {
+    // Cells starting with = + - @ are prefixed so spreadsheet apps never run them as formulas.
+    const cell = (value: string) => {
+      const safe = /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const header = ["Tracking code", "Title", "Category", "Location", "Status", "Reported", "Updated", "Description"];
+    const lines = list.map((row) =>
+      [
+        row.tracking_code,
+        row.title,
+        row.category,
+        row.location,
+        labels[row.status],
+        row.created_at,
+        row.updated_at,
+        row.description,
+      ]
+        .map(cell)
+        .join(","),
+    );
+    const blob = new Blob(["\ufeff" + [header.map(cell).join(","), ...lines].join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "afitfix-reports-" + new Date().toISOString().slice(0, 10) + ".csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function changeStatus(row: Complaint, next: ComplaintStatus) {
     if (next === row.status) return;
@@ -735,7 +808,12 @@ export default function AdminPage() {
                   ))}
                 </select>
               </div>
-              <p className="admin-result-count">{filtered.length} reports</p>
+              <p className="admin-result-count">
+                {filtered.length} reports{" "}
+                <button type="button" className="text-action" onClick={() => exportCsv(filtered)}>
+                  <Download size={14} /> Export CSV
+                </button>
+              </p>
               {filtered.map((row) => (
                 <article className="admin-report-card" key={row.id}>
                   <div className="admin-report-head">

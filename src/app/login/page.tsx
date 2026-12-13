@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("mode") === "signup") setMode("signup");
   }, []);
@@ -43,6 +43,14 @@ export default function LoginPage() {
     setMessage("");
     try {
       const supabase = createClient();
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin + "/reset-password",
+        });
+        if (error) throw error;
+        setMessage("If an account exists for that email, a password reset link is on its way. Check your inbox.");
+        return;
+      }
       if (mode === "signup") {
         const cleanName = fullName.trim().replace(/\s+/g, " ");
         if (cleanName.length < 2) throw new Error("Enter your first and last name.");
@@ -127,11 +135,19 @@ export default function LoginPage() {
           Afitfix
         </div>
         <span className="eyebrow">Your campus. Your voice.</span>
-        <h1>{mode === "signin" ? "Welcome back" : "Join your campus community"}</h1>
+        <h1>
+          {mode === "signin"
+            ? "Welcome back"
+            : mode === "forgot"
+              ? "Reset your password"
+              : "Join your campus community"}
+        </h1>
         <p className="auth-copy">
           {mode === "signin"
             ? "Sign in to report issues and follow campus fixes."
-            : "Create an account to report issues and support other students."}
+            : mode === "forgot"
+              ? "Enter your email and we will send you a link to choose a new password."
+              : "Create an account to report issues and support other students."}
         </p>
         <form className="auth-form" onSubmit={submit}>
           {mode === "signup" && (
@@ -226,18 +242,20 @@ export default function LoginPage() {
               placeholder="you@example.com"
             />
           </label>
-          <label>
-            Password
-            <input
-              required
-              type="password"
-              minLength={8}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-            />
-          </label>
+          {mode !== "forgot" && (
+            <label>
+              Password
+              <input
+                required
+                type="password"
+                minLength={8}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+              />
+            </label>
+          )}
           {message && (
             <p className="form-notice" role="status">
               {message}
@@ -245,20 +263,48 @@ export default function LoginPage() {
           )}
           <button className="primary-button auth-submit" disabled={busy}>
             {busy && <LoaderCircle className="spin" size={17} />}
-            {mode === "signin" ? "Sign in" : "Create account"}
+            {mode === "signin" ? "Sign in" : mode === "forgot" ? "Send reset link" : "Create account"}
           </button>
         </form>
-        <p className="auth-switch">
-          {mode === "signin" ? "New to Afitfix?" : "Already registered?"}{" "}
-          <button
-            onClick={() => {
-              setMode(mode === "signin" ? "signup" : "signin");
-              setMessage("");
-            }}
-          >
-            {mode === "signin" ? "Create an account" : "Sign in"}
-          </button>
-        </p>
+        {mode === "signin" && (
+          <p className="auth-switch">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("forgot");
+                setMessage("");
+              }}
+            >
+              Forgot your password?
+            </button>
+          </p>
+        )}
+        {mode === "forgot" && (
+          <p className="auth-switch">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setMessage("");
+              }}
+            >
+              Back to sign in
+            </button>
+          </p>
+        )}
+        {mode !== "forgot" && (
+          <p className="auth-switch">
+            {mode === "signin" ? "New to Afitfix?" : "Already registered?"}{" "}
+            <button
+              onClick={() => {
+                setMode(mode === "signin" ? "signup" : "signin");
+                setMessage("");
+              }}
+            >
+              {mode === "signin" ? "Create an account" : "Sign in"}
+            </button>
+          </p>
+        )}
       </section>
     </main>
   );

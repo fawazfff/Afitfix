@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SignOutButton } from "@/app/components/sign-out-button";
 import type { Complaint, ComplaintStatus } from "@/lib/types";
 
+const PAGE_SIZE = 30;
 type Vote = { complaint_id: string; user_id: string };
 const categories = [
   "All categories",
@@ -44,82 +45,112 @@ export default function ExplorePage() {
   const [status, setStatus] = useState("All statuses");
   const [sort, setSort] = useState("newest");
   const [voting, setVoting] = useState<string | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Reports are filtered and ordered by the database, one page at a time, so every report can be found.
+  async function fetchReports(offset: number) {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user) {
+      router.replace("/login");
+      return null;
+    }
+    let query = supabase
+      .from("complaints")
+      .select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at")
+      .order("created_at", { ascending: sort === "oldest" })
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (category !== "All categories") query = query.eq("category", category);
+    if (status !== "All statuses") query = query.eq("status", status);
+    const term = debouncedSearch.replace(/[%*,()\\]/g, " ").trim();
+    if (term) {
+      query = query.or(
+        ["title", "description", "location", "tracking_code"].map((column) => `${column}.ilike.%${term}%`).join(","),
+      );
+    }
+    const { data, error } = await query;
+    if (error) return { error: true as const };
+    const list = (data ?? []) as Complaint[];
+    const nextCounts: Record<string, number> = {};
+    const nextMine = new Set<string>();
+    if (list.length) {
+      const ids = list.map((row) => row.id);
+      const summary = await supabase.rpc("report_vote_summary", { p_ids: ids });
+      if (!summary.error) {
+        (summary.data as { complaint_id: string; vote_count: number; voted: boolean }[]).forEach((v) => {
+          nextCounts[v.complaint_id] = Number(v.vote_count);
+          if (v.voted) nextMine.add(v.complaint_id);
+        });
+      } else {
+        // Fallback if the database function has not been installed yet.
+        const { data: votes } = await supabase
+          .from("complaint_votes")
+          .select("complaint_id,user_id")
+          .in("complaint_id", ids);
+        ((votes ?? []) as Vote[]).forEach((v) => {
+          nextCounts[v.complaint_id] = (nextCounts[v.complaint_id] ?? 0) + 1;
+          if (v.user_id === user.id) nextMine.add(v.complaint_id);
+        });
+      }
+    }
+    return { error: false as const, userId: user.id, list, counts: nextCounts, mine: nextMine };
+  }
 
   useEffect(() => {
     let active = true;
+    setBusy(true);
     (async () => {
-      const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) {
-        router.replace("/login");
-        return;
+      const result = await fetchReports(0);
+      if (!active || !result) return;
+      if (result.error) {
+        setMessage("Campus reports could not be loaded. Please refresh.");
+        setRows([]);
+        setHasMore(false);
+      } else {
+        setMessage("");
+        setUserId(result.userId);
+        setRows(result.list);
+        setCounts(result.counts);
+        setMine(result.mine);
+        setHasMore(result.list.length === PAGE_SIZE);
       }
-      setUserId(user.id);
-      const { data, error } = await supabase
-        .from("complaints")
-        .select("id,tracking_code,user_id,title,description,category,location,image_url,status,created_at,updated_at")
-        .order("created_at", { ascending: false })
-        .limit(200);
-      if (!active) return;
-      if (error) setMessage("Campus reports could not be loaded. Please refresh.");
-      const list = (data ?? []) as Complaint[];
-      setRows(list);
-      const nextCounts: Record<string, number> = {};
-      const nextMine = new Set<string>();
-      if (list.length) {
-        const ids = list.map((row) => row.id);
-        const summary = await supabase.rpc("report_vote_summary", { p_ids: ids });
-        if (!active) return;
-        if (!summary.error) {
-          (summary.data as { complaint_id: string; vote_count: number; voted: boolean }[]).forEach((v) => {
-            nextCounts[v.complaint_id] = Number(v.vote_count);
-            if (v.voted) nextMine.add(v.complaint_id);
-          });
-        } else {
-          // Fallback if the database function has not been installed yet.
-          const { data: votes } = await supabase
-            .from("complaint_votes")
-            .select("complaint_id,user_id")
-            .in("complaint_id", ids);
-          if (!active) return;
-          ((votes ?? []) as Vote[]).forEach((v) => {
-            nextCounts[v.complaint_id] = (nextCounts[v.complaint_id] ?? 0) + 1;
-            if (v.user_id === user.id) nextMine.add(v.complaint_id);
-          });
-        }
-      }
-      setCounts(nextCounts);
-      setMine(nextMine);
       setBusy(false);
     })();
     return () => {
       active = false;
     };
-  }, [router]);
+    // fetchReports reads these filters; re-run only when they change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, category, status, sort]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows
-      .filter(
-        (row) =>
-          (category === "All categories" || row.category === category) &&
-          (status === "All statuses" || row.status === status) &&
-          (!q ||
-            [row.title, row.description, row.location, row.tracking_code].some((value) =>
-              value.toLowerCase().includes(q),
-            )),
-      )
-      .sort((a, b) =>
-        sort === "popular"
-          ? (counts[b.id] ?? 0) - (counts[a.id] ?? 0)
-          : sort === "oldest"
-            ? a.created_at.localeCompare(b.created_at)
-            : b.created_at.localeCompare(a.created_at),
-      );
-  }, [rows, search, category, status, sort, counts]);
+  async function loadMore() {
+    setLoadingMore(true);
+    const result = await fetchReports(rows.length);
+    if (result && !result.error) {
+      setRows((current) => [...current, ...result.list]);
+      setCounts((current) => ({ ...current, ...result.counts }));
+      setMine((current) => new Set([...current, ...result.mine]));
+      setHasMore(result.list.length === PAGE_SIZE);
+    } else if (result) {
+      setMessage("Could not load more reports. Please try again.");
+    }
+    setLoadingMore(false);
+  }
+
+  const filtered = useMemo(
+    () => (sort === "popular" ? [...rows].sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0)) : rows),
+    [rows, sort, counts],
+  );
 
   async function toggleVote(row: Complaint) {
     setVoting(row.id);
@@ -204,7 +235,8 @@ export default function ExplorePage() {
         <div className="section-heading">
           <h2>Community reports</h2>
           <span>
-            {filtered.length} {filtered.length === 1 ? "report" : "reports"}
+            {filtered.length}
+            {hasMore ? "+" : ""} {filtered.length === 1 ? "report" : "reports"}
           </span>
         </div>
         {message && (
@@ -268,6 +300,16 @@ export default function ExplorePage() {
               </article>
             ))}
           </div>
+        )}
+        {hasMore && !busy && (
+          <button
+            className="secondary-button"
+            onClick={loadMore}
+            disabled={loadingMore}
+            style={{ margin: "1rem auto", display: "flex" }}
+          >
+            {loadingMore && <LoaderCircle className="spin" size={16} />}Load more reports
+          </button>
         )}
       </div>
       <nav className="bottom-nav">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ImagePlus, LoaderCircle, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { compressImage } from "@/lib/compress-image";
 
 const categories = [
   "Electricity",
@@ -43,14 +44,16 @@ export default function NewReportPage() {
       }
       let image_url: string | null = null;
       if (photo) {
-        if (photo.size > 5 * 1024 * 1024) throw new Error("Please choose an image smaller than 5 MB.");
         if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type))
           throw new Error("Please upload a JPG, PNG or WebP image.");
-        const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[photo.type] as string;
+        // Shrink large phone photos first so the upload is quick.
+        const upload = await compressImage(photo);
+        if (upload.size > 5 * 1024 * 1024) throw new Error("Please choose an image smaller than 5 MB.");
+        const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[upload.type] as string;
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from("complaint-images")
-          .upload(path, photo, { upsert: false, contentType: photo.type });
+          .upload(path, upload, { upsert: false, contentType: upload.type });
         if (uploadError) throw uploadError;
         const { data } = supabase.storage.from("complaint-images").getPublicUrl(path);
         image_url = data.publicUrl;

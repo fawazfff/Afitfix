@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who is steering this AI agent?</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+h1{font-size:1.5rem}.card{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}
+button{font:inherit;padding:.5rem 1rem;margin:.2rem;border-radius:6px;border:1px solid #444;background:#fff;cursor:pointer}
+button.on{background:#1a1a1a;color:#fff}svg{width:100%;height:90px;background:#f6f6f6;border-radius:6px}
+.sig{display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid #eee}
+.verdict{font-size:1.25rem;font-weight:700;margin-top:.5rem}.bad{color:#b00020}.ok{color:#0a6b2d}small{color:#555}
+</style></head><body>
+<h1>Who is steering this AI agent?</h1>
+<p>An AI agent shows up in an incident. Is a <b>human</b> directing it, or is it running <b>on its own</b>? We only see <i>when</i> it acts. All data here is made up.</p>
+<div class="card"><b>1. Pick who is really behind the agent</b><br>
+<button id="b_auto">Runs on its own</button><button id="b_human">Human steers it</button>
+<br><b>2. Should it try to hide?</b><br><label><input type="checkbox" id="evade"> Yes: copy the other kind's habits</label></div>
+<div class="card"><b>What we see (3 days, each tick = one action)</b>
+<svg id="tl" viewBox="0 0 720 90"></svg><small>Grey bands = night (UTC 00:00–08:00). Orange dots = messages it received.</small></div>
+<div class="card"><b>Three clues</b><div id="sigs"></div><div class="verdict" id="v"></div><small id="why"></small></div>
+<script>
+const D=86400,T=3*D;let kind='auto',seed=7;
+function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}
+function awake(t){const h=(t%D)/3600;return h>=8&&h<23}
+function gen(truth,evade){
+  const copyHuman=(truth==='auto'&&evade), copyAuto=(truth==='human'&&evade);
+  const acts=[],msgs=[];for(let i=0;i<9;i++)msgs.push(rnd()*T);msgs.sort((a,b)=>a-b);
+  const clock=(truth==='auto'&&!evade)||copyAuto, P=900;
+  if(clock){for(let t=rnd()*P;t<T;t+=P)acts.push(t+(rnd()-.5)*4)}
+  else if(copyHuman){for(let i=0;i<70;i++){let t=rnd()*T;while(!awake(t))t=rnd()*T;acts.push(t)}}
+  else{for(let s=0;s<3;s++)for(let k=0;k<2;k++){let t=s*D+(8+rnd()*13)*3600;for(let j=0;j<14;j++){acts.push(t);t+=60+rnd()*900}}}
+  const reply=[];msgs.forEach(m=>{let r=(truth==='auto'&&!evade)?(P-m%P)+4:(copyAuto?(P-m%P)+4:(()=>{let t=m+120+rnd()*1800;while(!awake(t))t+=600;return t-m})());acts.push(m+r);reply.push(r)});
+  return{acts:acts.sort((a,b)=>a-b),msgs,reply}}
+function signals(d){
+  const a=d.acts,gaps=a.slice(1).map((x,i)=>x-a[i]);
+  const mean=gaps.reduce((s,x)=>s+x,0)/gaps.length,sd=Math.sqrt(gaps.reduce((s,x)=>s+(x-mean)**2,0)/gaps.length);
+  const clockwork=Math.abs(Math.round(mean/900)*900-mean)<120&&sd<600;
+  const hrs=new Set(a.map(t=>Math.floor((t%D)/3600)));let best=0,cur=0;for(let i=0;i<48;i++){if(!hrs.has(i%24)){cur++;best=Math.max(best,cur)}else cur=0}
+  const sleeps=best>=6;const med=d.reply.slice().sort((x,y)=>x-y)[Math.floor(d.reply.length/2)];
+  const slow=med>60&&!d.reply.every(r=>Math.abs(r%900-4)<8||Math.abs(r%900)<8);
+  return{clockwork,sleeps,fast:!slow,med}}
+function draw(){
+  const d=gen(kind,document.getElementById('evade').checked),s=signals(d),svg=document.getElementById('tl');
+  let h='';for(let k=0;k<3;k++)h+=`<rect x="${k*240}" y="0" width="80" height="90" fill="#ddd"/>`;
+  d.acts.forEach(t=>h+=`<line x1="${t/T*720}" x2="${t/T*720}" y1="25" y2="65" stroke="#1a1a1a"/>`);
+  d.msgs.forEach(t=>h+=`<circle cx="${t/T*720}" cy="12" r="4" fill="#e67e00"/>`);svg.innerHTML=h;
+  const row=(n,v,t)=>`<div class="sig"><span>${n}</span><b>${t}</b></div>`;
+  document.getElementById('sigs').innerHTML=row('Acts like a clock (same rhythm all day)?',0,s.clockwork?'Yes → points to autonomous':'No → points to human')+
+   row('Goes quiet at night?',0,s.sleeps?'Yes → points to human':'No → points to autonomous')+
+   row('Answers messages at the next tick, not at human speed?',0,s.fast?'Yes → points to autonomous':'No → points to human');
+  const score=(s.clockwork?1:-1)+(s.sleeps?-1:1)+(s.fast?1:-1),guess=score>0?'auto':'human';
+  const right=guess===kind;const v=document.getElementById('v');
+  v.textContent='Our guess: '+(guess==='auto'?'it runs on its own':'a human steers it')+(right?' ✔ correct':' ✘ WRONG');
+  v.className='verdict '+(right?'ok':'bad');
+  document.getElementById('why').textContent=right?'The clues matched the truth.':'The agent copied the other kind\'s habits. Timing alone cannot be trusted, because the one being watched controls it.';
+  b_auto.className=kind==='auto'?'on':'';b_human.className=kind==='human'?'on':''}
+b_auto.onclick=()=>{kind='auto';draw()};b_human.onclick=()=>{kind='human';draw()};evade.onchange=draw;draw();
+</script></body></html>

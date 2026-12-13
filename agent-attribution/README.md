@@ -1,28 +1,24 @@
-# Timing-based agent attribution: simulate, classify, evade (Apart Agent Attribution Hackathon, Tracks 2+3)
+# Who is steering this AI agent? (Track 3: Attribute)
 
-**Everything here is synthetic.** The simulator (`sim.py`) encodes my assumptions about how six actor types behave; no real agents, systems or incidents were observed. Results describe the simulator, not the world. Not for publication before the infohazard review.
+**One-sentence version:** you can tell a self-running AI agent from a human-steered one by *when* it acts, but an agent that knows this can fake it, so timing alone is not enough.
 
-## Method
-- `sim.py`: sealed traces (agent action times + externally visible inbound events) for the six actor types, plus three evasive variants: `auto_human` (types 1-2 mimic waking hours, random starts, human-latency replies), `human_cron` (types 4-5 drive the agent on a 24/7 tick schedule), `hijack_opdirected` (type 6 reacts at human latency, small bursts).
-- `features.py`: five timing feature groups: tick alignment, circadian, causal reaction latency, burst shape, volume.
-- `evaluate.py`: gradient-boosted classifier; clean accuracy, naive-vs-evasion, leave-one-evasion-out adversarial training, group ablation. Raw output: `results.json` (150 traces/class, one seed, no confidence intervals).
+## Try it
+Open `demo.html` in a browser (no install). Pick who is really behind the agent, then tick "try to hide". You'll see three clues and our guess. Without hiding the guess is right; with hiding it's wrong.
 
-## Results
-| Test | Result |
-|---|---|
-| Clean 6-class accuracy | 0.883 (coarse autonomous / loose / human / hijack: 0.957) |
-| Hardest clean pairs | type 1 vs 2 (36+30 confused), 3 vs 6 (17), 2 vs 3 (7) |
-| Trained clean, tested on evasive variants | auto_human 0.00, human_cron 0.00, hijack_opdirected 0.07 |
-| Adversarially trained on the *other* evasions | 0.01, 0.00, 0.07 |
-| Ablation | no feature group alone or removed rescues any evasion (best 0.38 for tick-only on hijack) |
+## The three clues
+1. **Clockwork:** does it act on a fixed rhythm all day? (autonomous agents often run on a timer)
+2. **Sleeps:** does it go quiet for hours each night? (humans sleep)
+3. **Reply speed:** when someone messages it, does it answer at the next timer tick, or after a human-sized pause?
 
-## Reading
-1. Timing separates actor types well when nobody is evading (types 4 and 5 are perfectly separated here), but types 1/2 and 3/6 are close even without evasion.
-2. Every evasion I built collapses accuracy to roughly zero, because it moves the trace into another class's region. That is by construction: each evasion copies the other class's timing. So the finding is not "the classifier is weak"; it is that **timing is a signal the actor controls**, and any timing-only attributor can be spoofed by an actor that knows the features.
-3. Adversarial training on other evasions did not transfer to the held-out one, so I would not claim robustness from it.
-4. Implication: pair timing with signals the actor cannot cheaply shape: identity probes, vendor attestation, and honeypot canaries (Track 1). This is a hypothesis; I have not tested it.
+## What we found
+- In a simulation, a classifier using timing clues like these got **88%** right on six actor types when nobody hides (96% when grouped into four coarse types).
+- When the agent copies the other kind's habits, accuracy fell to **about 0%**. Tweaking the classifier did not fix it.
+- So: timing is easy to read but easy to fake. Defences need clues the agent can't cheaply control, such as signed identity from the vendor or probes that make it reveal itself. We have **not** tested those.
 
-## Limits
-Single seed; hand-set parameters; evasions are my own and non-adaptive; no real data; label noise and partial observation not modelled. Next steps: sweep parameters for sensitivity, add an adaptive evader, and add a probe-response feature channel.
+## Honest limits
+Everything is synthetic and based on our own assumptions. One run, no real agents, our own simple evasions.
 
-Run: `pip install numpy scikit-learn && python3 evaluate.py 150`
+## Files
+`demo.html` the explainer · `sim.py`, `features.py`, `evaluate.py`, `results.json` the simulation behind the numbers (`pip install numpy scikit-learn && python3 evaluate.py 150`).
+
+Do not publish before the Apart infohazard review.
